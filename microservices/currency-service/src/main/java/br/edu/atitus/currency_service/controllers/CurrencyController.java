@@ -8,20 +8,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.edu.atitus.currency_service.entities.CurrencyEntity;
-import br.edu.atitus.currency_service.repositories.CurrencyRepository;
+import br.edu.atitus.currency_service.services.CurrencyService;
 
 @RestController
 @RequestMapping("currency")
 public class CurrencyController {
 	
-	private final CurrencyRepository repository;
+	private final CurrencyService currencyService;
 	
 	@Value("${server.port}")
 	private int serverPort;
 
-	public CurrencyController(CurrencyRepository repository) {
+	public CurrencyController(CurrencyService currencyService) {
 		super();
-		this.repository = repository;
+		this.currencyService = currencyService;
 	}
 	
 	@GetMapping("/{value}/{source}/{target}")
@@ -30,12 +30,10 @@ public class CurrencyController {
 			@PathVariable String source,
 			@PathVariable String target) throws Exception{
 		
-		CurrencyEntity currency = repository.
-				findBySourceAndTarget(source, target)
-				.orElseThrow(() -> new Exception("Currency not found"));
+		CurrencyEntity currency = currencyService.getCurrency(source, target);
 		
 		currency.setConvertedValue(value * currency.getConversionRate());
-		currency.setEnviroment("Currency running in port: " + serverPort);
+		currency.setEnviroment(currency.getEnviroment() + " - Currency running in port: " + serverPort);
 		
 		
 		return ResponseEntity.ok(currency);

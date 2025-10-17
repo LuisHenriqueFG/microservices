@@ -7,22 +7,18 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.edu.atitus.product_service.clients.CurrencyClient;
-import br.edu.atitus.product_service.clients.CurrencyResponse;
 import br.edu.atitus.product_service.entities.ProductEntity;
-import br.edu.atitus.product_service.repositories.ProductRepository;
+import br.edu.atitus.product_service.services.ProductService;
 
 @RestController
 @RequestMapping("products")
 public class OpenProductController {
 	
-	private final ProductRepository repository;
-	private final CurrencyClient currencyClient;
+	private final ProductService productService;
 
-	public OpenProductController(ProductRepository repository, CurrencyClient currencyClient) {
+	public OpenProductController(ProductService productService) {
 		super();
-		this.repository = repository;
-		this.currencyClient = currencyClient;
+		this.productService = productService;
 	}
 	
 	@Value("${server.port}")
@@ -34,22 +30,8 @@ public class OpenProductController {
 			@PathVariable String targetCurrency
  			) throws Exception {
 		
-		ProductEntity product = repository.findById(idProduct)
-				.orElseThrow(() -> new Exception("Product not found"));
-		
-		product.setEnviroment("Product-service running on Port: " + serverPort);
-		
-		if (targetCurrency.equalsIgnoreCase(product.getCurrency()))
-			product.setConvertedPrice(product.getPrice());
-		else {
-			CurrencyResponse currency = currencyClient.getCurrency(
-					product.getPrice(), 
-					product.getCurrency(), 
-					targetCurrency);
-			product.setConvertedPrice(currency.getConvertedValue());
-			product.setEnviroment(product.getEnviroment() +
-					" - " + currency.getEnviroment());
-		}
+		ProductEntity product = productService.getProductWithConversion(idProduct, targetCurrency);
+		product.setEnviroment("Product-service running on Port: " + serverPort + " - " + product.getEnviroment());
 		
 		return ResponseEntity.ok(product);
 	}
